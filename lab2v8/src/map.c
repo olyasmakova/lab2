@@ -34,6 +34,8 @@ struct Map* createMapObject(void) {
     m->mode = MODE_FOREST;
     m->mapsTravelled = 0;
     m->active = 0;
+    m->entities = NULL;     
+    m->entity_count = 0;     
     return m;
 }
 
@@ -42,6 +44,13 @@ void freeMap(struct Map** mapPtr) {
     if (*mapPtr == NULL) return;
 
     struct Map* map = *mapPtr;
+
+    // сначала сущности
+    if (map->entities != NULL) {
+        freeEntities(&map->entities);
+        map->entity_count = 0;
+    }
+
     if (map->grid != NULL) {
         for (int i = 0; i < map->height; i++) {
             free(map->grid[i]);
@@ -86,15 +95,10 @@ void generateForest(struct Map* map) {
     map->width = w;
     map->height = h;
 
-    // заполняем препятствиями
+    // заполняем пустотой и травой (деревья и камни теперь — сущности в массиве)
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
-            if (rand() % PERCENT_MAX < OBSTACLE_CHANCE) {
-                map->grid[y][x] = (rand() % 2 == 0) ? CHAR_TREE : CHAR_ROCK;
-            }
-            else {
-                map->grid[y][x] = (rand() % 2 == 0) ? CHAR_EMPTY : CHAR_GRASS;
-            }
+            map->grid[y][x] = (rand() % 2 == 0) ? CHAR_EMPTY : CHAR_GRASS;
         }
     }
 
@@ -131,6 +135,10 @@ void generateForest(struct Map* map) {
     } while (map->grid[map->heroY][map->heroX] != CHAR_EMPTY && map->grid[map->heroY][map->heroX] != CHAR_GRASS);
     map->underHero = map->grid[map->heroY][map->heroX];
     map->grid[map->heroY][map->heroX] = CHAR_HERO;
+
+    // массив сущностей этой карты (старые, если были, чистим)
+    freeEntities(&map->entities);
+    map->entities = generateEntities(w, h, map->mapsTravelled, &map->entity_count);
 }
 
 //generateCave теперь пишет в структуру
@@ -178,6 +186,10 @@ void generateCave(struct Map* map) {
     } while (map->grid[map->heroY][map->heroX] != CHAR_EMPTY && map->grid[map->heroY][map->heroX] != CHAR_GRASS);
     map->underHero = map->grid[map->heroY][map->heroX];
     map->grid[map->heroY][map->heroX] = CHAR_HERO;
+
+    // массив сущностей этой карты
+    freeEntities(&map->entities);
+    map->entities = generateEntities(w, h, map->mapsTravelled, &map->entity_count);
 }
 
 // переход через вход в пещеру O

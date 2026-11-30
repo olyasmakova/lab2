@@ -3,8 +3,15 @@
 
 #include "config.h"
 #include "utils.h" 
+#include "entity.h"
 
 struct Player; // предварительное объявлениечтобы не было цикла включений
+
+// перечисление типов карт
+enum GameMode {
+    MODE_FOREST = 1,
+    MODE_CAVE = 2
+};
 
 struct Map {
     char** grid;        // двумерный динамический массив карты
@@ -16,12 +23,8 @@ struct Map {
     int mapsTravelled;  // сколько карт пройдено
     int active;         // 1 = идёт приключение
     enum GameMode mode; // лес или пещера
-};
-
-// перечисление типов карт
-enum GameMode {
-    MODE_FOREST = 1,
-    MODE_CAVE = 2
+    Entity* entities;   // массив сущностей карты
+    int entity_count;   // их количество
 };
 
 struct Map* createMapObject(void);

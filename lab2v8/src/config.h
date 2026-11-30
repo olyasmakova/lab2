@@ -49,7 +49,7 @@
 
 // СУЩНОСТИ (лабораторная 6)
 #define ENTITY_DENSITY_PERCENT  10   // % площади карты, занятой сущностями
-#define GROWTH_COEFFICIENT      5    // прирост статов с каждым этажом
+#define GROWTH_COEFFICIENT      5    // прирост статов с каждой пройденной картой
 #define ACTION_STAMINA_COST     2    // стамина за активное действие (рубка/добыча)
 
 #define TREE_MAX_HP             10   // прочность дерева
