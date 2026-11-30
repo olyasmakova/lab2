@@ -57,7 +57,7 @@ void workTime(int* day, int* hour) {
 void loadItemNames(char names[][MAX_NAME_LEN]) {
     static const char* defaults[] = {
         "Пусто", "Мотыга", "Семена пшеницы", "Вода", "Удобрения",
-        "Корзинка", "Морковь", "Лопата", "Картошка", "Лампочка"
+        "Корзинка", "Морковь", "Лопата", "Картошка", "Лампочка", "Дерево", "Камень"
     };
 
     FILE* file = fopen("items.txt", "r");

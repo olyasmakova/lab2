@@ -2,7 +2,7 @@
 #define CONFIG_H
 
 #define DAY_HOURS 24
-#define MAX_ITEMS 10
+#define MAX_ITEMS 12
 #define MAX_NAME_LEN 64
 #define MAX_FARMER_NAME 32
 
@@ -47,10 +47,22 @@
 #define INPUT_LOG_FILE  "input.txt"   // файл для анализатора логов
 #define OUTPUT_LOG_FILE "output.txt"
 
-// перечисление типов карт
-enum GameMode {
-    MODE_FOREST = 1,
-    MODE_CAVE = 2
-};
+// СУЩНОСТИ (лабораторная 6)
+#define ENTITY_DENSITY_PERCENT  10   // % площади карты, занятой сущностями
+#define GROWTH_COEFFICIENT      5    // прирост статов с каждым этажом
+#define ACTION_STAMINA_COST     2    // стамина за активное действие (рубка/добыча)
+
+#define TREE_MAX_HP             10   // прочность дерева
+#define ROCK_MAX_HP             15   // прочность камня
+#define MONSTER_BASE_HP         10   // базовое здоровье монстра
+#define MONSTER_BASE_ATTACK     3    // базовая атака монстра
+#define MONSTER_BASE_DEFENSE    1    // базовая защита монстра
+
+#define HEAL_HP_AMOUNT          10   // лечение от аптечки/куста
+#define HEAL_STAMINA_AMOUNT     10   // восстановление выносливости
+
+#define TREE_DROP_ID            10   // ID "Дерево" в items.txt
+#define ROCK_DROP_ID            11  // ID "Камень" в items.txt
+#define MONSTER_TROPHY_CHANCE   30  // % шанс трофея за победу
 
 #endif

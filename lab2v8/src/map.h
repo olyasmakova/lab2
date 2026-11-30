@@ -18,6 +18,12 @@ struct Map {
     enum GameMode mode; // лес или пещера
 };
 
+// перечисление типов карт
+enum GameMode {
+    MODE_FOREST = 1,
+    MODE_CAVE = 2
+};
+
 struct Map* createMapObject(void);
 void freeMap(struct Map** map);
 void generateForest(struct Map* map);
