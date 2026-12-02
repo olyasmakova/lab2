@@ -35,6 +35,7 @@ int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour);
 int moveHero(struct Map* map, int dx, int dy);
 void printMap(const struct Map* map);
 void printHUD(const struct Player* player, const struct Map* map, int day, int hour);
-void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* hour);
+void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* hour,
+    const char names[][MAX_NAME_LEN]);
 
 #endif 

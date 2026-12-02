@@ -65,4 +65,8 @@
 #define ROCK_DROP_ID            11  // ID "Камень" в items.txt
 #define MONSTER_TROPHY_CHANCE   30  // % шанс трофея за победу
 
+#define EVENT_MSG_LEN           128  // длина строки последнего события
+#define PLAYER_BASE_ATTACK      5    // базовая сила удара/добычи героя
+#define PLAYER_BASE_DEFENSE     2    // базовая защита героя
+
 #endif

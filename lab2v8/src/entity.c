@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include "entity.h"
 #include "config.h"
+#include "player.h"
+#include <string.h>  
 
 //генерация массива сущностей для новой карты
 Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
@@ -75,4 +77,77 @@ void freeEntities(Entity** entities) {
         free(*entities);
         *entities = NULL;
     }
+}
+
+//поиск живой сущности по координатам (NULL если клетка пуста)
+Entity* findEntityAt(Entity* entities, int count, int x, int y) {
+    for (int i = 0; i < count; i++) {
+        if (entities[i].is_alive && entities[i].x == x && entities[i].y == y)
+            return &entities[i];
+    }
+    return NULL;
+}
+
+//помечает сущность уничтоженной
+void removeEntity(Entity* ent) {
+    if (ent != NULL) {
+        ent->is_alive = 0;
+        ent->x = -1;
+        ent->y = -1;
+    }
+}
+
+//добавить предмет в первый свободный слот рюкзака
+static void addItemToInventory(struct Player* player, int itemId,
+    const char names[][MAX_NAME_LEN], char* lastEvent) {
+    for (int i = 0; i < MAX_ITEMS; i++) {
+        if (player->inventory[i] == 0) {
+            player->inventory[i] = itemId;
+            player->resources_gathered++;
+            printf("Вы разрубили объект и получили: %s!\n", names[itemId]);
+            snprintf(lastEvent, EVENT_MSG_LEN, "Получен предмет: %s", names[itemId]);
+            return;
+        }
+    }
+    //свободных слотов нет — ресурс пропадает зря (так в ТЗ)
+    printf("Рюкзак полон! Ресурс пропал.\n");
+    snprintf(lastEvent, EVENT_MSG_LEN, "Рюкзак полон! Ресурс пропал зря");
+}
+
+//добыча ресурса: герой стоит на месте, тратит 2 стамины
+void mineEntity(struct Player* player, Entity* ent,
+    const char names[][MAX_NAME_LEN], char* lastEvent) {
+    if (player->stamina < ACTION_STAMINA_COST) {
+        printf("Слишком мало выносливости для добычи!\n");
+        snprintf(lastEvent, EVENT_MSG_LEN, "Не хватило выносливости на добычу");
+        return;
+    }
+    player->stamina -= ACTION_STAMINA_COST;
+
+    ent->hp -= player->attack;
+    if (ent->hp <= 0) {
+        addItemToInventory(player, ent->drop_item_id, names, lastEvent);
+        removeEntity(ent);
+    }
+    else {
+        printf("Удар! Прочность объекта: %d/%d\n", ent->hp, ent->max_hp);
+        snprintf(lastEvent, EVENT_MSG_LEN, "Удар по объекту, прочность %d/%d",
+            ent->hp, ent->max_hp);
+    }
+}
+
+//сбор аптечки: лечение не выше максимума
+void healFromEntity(struct Player* player, Entity* ent, char* lastEvent) {
+    int oldHp = player->hp;
+    int oldStam = player->stamina;
+
+    player->hp += HEAL_HP_AMOUNT;
+    if (player->hp > player->max_hp) player->hp = player->max_hp;
+
+    player->stamina += HEAL_STAMINA_AMOUNT;
+    if (player->stamina > player->max_stamina) player->stamina = player->max_stamina;
+
+    removeEntity(ent);
+    printf("Аптечка! Здоровье и выносливость восстановлены.\n");
+    snprintf(lastEvent, EVENT_MSG_LEN, "Собрана аптечка: +HP и +выносливость");
 }

@@ -34,8 +34,8 @@ struct Map* createMapObject(void) {
     m->mode = MODE_FOREST;
     m->mapsTravelled = 0;
     m->active = 0;
-    m->entities = NULL;     
-    m->entity_count = 0;     
+    m->entities = NULL;
+    m->entity_count = 0;
     return m;
 }
 
@@ -65,7 +65,11 @@ void freeMap(struct Map** mapPtr) {
 void printMap(const struct Map* map) {
     for (int y = 0; y < map->height; y++) {
         for (int x = 0; x < map->width; x++) {
-            putchar(map->grid[y][x]);
+            char ch = map->grid[y][x];
+            //живая сущность рисуется поверх клетки
+            Entity* ent = findEntityAt(map->entities, map->entity_count, x, y);
+            if (ent != NULL) ch = ent->symbol;
+            putchar(ch);
         }
         putchar('\n');
     }
@@ -293,7 +297,8 @@ int moveHero(struct Map* map, int dx, int dy) {
     return 1;
 }
 
-void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* hour) {
+void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* hour,
+    const char names[][MAX_NAME_LEN]) {
     struct Map* map = createMapObject();
     if (map == NULL) {
         printf("!Ошибка! Не удалось выделить память под карту.\n\n");
@@ -312,33 +317,33 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
     }
     *mapPtr = map;
 
+    //буфер последнего события (фаза Render выводит его под картой)
+    char lastEvent[EVENT_MSG_LEN] = "Начало приключения";
+
     printf("\n=== ВЫ В ЛЕСУ ===\n");
-    printf("Легенда: . , = пусто, T = дерево, R = камень, # = стена,\n");
-    printf("         @ = ты, ^ = костёр (Q — домой), O = вход в пещеру\n\n");
+    printf("Легенда: . , = пусто, T = дерево, R = камень, + = аптечка,\n");
+    printf("         M = монстр, # = стена, @ = ты, ^ = костёр (Q — домой), O = пещера\n\n");
 
     while (map->active) {
-        // синхронизируем координаты игрока с картой (x и y хранятся в Player)
+        //синхронизируем координаты игрока с картой
         player->x = map->heroX;
         player->y = map->heroY;
 
-        printHUD(player, map, *day, *hour);
-        printMap(map);
-
-        printf("\n[WASD] — ходить, [Q] — выйти домой (только у костра)\n");
-        printf("> ");
+        //--- PHASE 1: INPUT (только считываем команду) ---
+        printf("[WASD] — ходить, [Q] — выйти домой (только у костра)\n> ");
 
         int c = getchar();
         if (c == '\n') continue;
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) continue;
         if (c >= 'A' && c <= 'Z') c = c + ('a' - 'A');
 
-        int moved = 0;
-
+        //--- PHASE 2: UPDATE (вся логика хода) ---
+        int dx = 0, dy = 0;
         switch (c) {
-        case 'w': moved = moveHero(map, 0, -1); break;
-        case 's': moved = moveHero(map, 0, 1);  break;
-        case 'a': moved = moveHero(map, -1, 0); break;
-        case 'd': moved = moveHero(map, 1, 0);  break;
+        case 'w': dy = -1; break;
+        case 's': dy = 1;  break;
+        case 'a': dx = -1; break;
+        case 'd': dx = 1;  break;
         case 'q':
             if (map->underHero == CHAR_CAMPFIRE) {
                 map->active = 0;
@@ -346,6 +351,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             }
             else {
                 printf("Нельзя выйти отсюда! Найдите костёр (^).\n");
+                snprintf(lastEvent, EVENT_MSG_LEN, "Выход только у костра");
             }
             break;
         default:
@@ -353,34 +359,78 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             break;
         }
 
-        if (moved && map->underHero == CHAR_CAVE) {
-            // moveHero вернул 1, переход делаем здесь
-            if (!moveToNextMap(map, player, day, hour)) break;
+        int moved = 0;
+
+        if (dx != 0 || dy != 0) {
+            int nx = map->heroX + dx;
+            int ny = map->heroY + dy;
+            int inside = (nx >= 0 && nx < map->width && ny >= 0 && ny < map->height);
+
+            //кто стоит на целевой клетке?
+            Entity* ent = inside ? findEntityAt(map->entities, map->entity_count, nx, ny) : NULL;
+
+            if (ent != NULL && ent->type == ENT_MONSTER) {
+                //бой будет в коммите 4, пока монстр преграждает путь
+                printf("Монстр преграждает путь и рычит!\n");
+                snprintf(lastEvent, EVENT_MSG_LEN, "Монстр преграждает путь");
+            }
+            else if (ent != NULL && ent->type != ENT_HEAL) {
+                //добыча: герой стоит на месте, тратит 2 стамины
+                mineEntity(player, ent, names, lastEvent);
+            }
+            else {
+                //пустая клетка или аптечка — обычный шаг
+                moved = moveHero(map, dx, dy);
+                if (moved) {
+                    snprintf(lastEvent, EVENT_MSG_LEN, "Вы сделали шаг.");
+
+                    //шаг на аптечку: сущность на новой клетке героя
+                    Entity* heal = findEntityAt(map->entities, map->entity_count,
+                        map->heroX, map->heroY);
+                    if (heal != NULL && heal->type == ENT_HEAL) {
+                        healFromEntity(player, heal, lastEvent);
+                    }
+
+                    //переход через вход в пещеру O
+                    if (map->underHero == CHAR_CAVE) {
+                        if (!moveToNextMap(map, player, day, hour)) break;
+                        snprintf(lastEvent, EVENT_MSG_LEN, "Переход на новую карту");
+                    }
+                    else {
+                        //каждый успешный шаг тратит выносливость (кольцо жадности дороже)
+                        int stepCost = STEP_STAMINA_COST;
+                        if (player->active_relic.effect == RELIC_GREED) {
+                            stepCost = RELIC_GREED_STEP_COST;
+                        }
+                        player->stamina -= stepCost;
+
+                        //камень тролля: +1 HP за шаг
+                        if (player->active_relic.effect == RELIC_HEAL && player->hp < player->max_hp) {
+                            player->hp += 1;
+                        }
+                    }
+                }
+                else {
+                    snprintf(lastEvent, EVENT_MSG_LEN, "Туда не пройти");
+                }
+            }
         }
 
-        // каждый успешный шаг тратит выносливость (кольцо жадности шаг становиться дороже)
-        if (moved) {
-            int stepCost = STEP_STAMINA_COST;
-            if (player->active_relic.effect == RELIC_GREED) {
-                stepCost = RELIC_GREED_STEP_COST;
-            }
-            player->stamina -= stepCost;
-
-            // камень тролля. +1 HP за каждый успешный шаг (если есть куда лечить)
-            if (player->active_relic.effect == RELIC_HEAL && player->hp < player->max_hp) {
-                player->hp += 1;
-                printf("Камень тролля восстанавливает 1 HP!\n");
-            }
-        }
-
-        // экстренная эвакуация(стамина 0 или время дошло до 02:00)
+        //экстренная эвакуация (стамина 0 или время дошло до 02:00)
         if (player->stamina <= 0 || *hour == NIGHT_HOUR) {
             int lost = player->gold / 2;
             player->gold -= lost;
             printf("\nВы падаете без сил! Спасательная служба доставила героя домой\n");
             printf("и забрала половину золота за услуги (-%d).\n", lost);
+            snprintf(lastEvent, EVENT_MSG_LEN, "Экстренная эвакуация! -%d золота", lost);
             map->active = 0;
         }
+
+        //--- PHASE 3: RENDER (рисуем мир ПОСЛЕ обновления) ---
+        printHUD(player, map, *day, *hour);
+        printMap(map);
+        printf("Последнее событие: %s\n", lastEvent);
+        printf("\n");
     }
 
     //завершение

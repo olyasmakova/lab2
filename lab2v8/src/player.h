@@ -26,6 +26,10 @@ struct Player {
     int x, y;  // текущие координаты на карте приключения
     int inventory[MAX_ITEMS];
     Relic active_relic;  // слот под экипированную реликвию
+    int attack;              // базовая сила удара/добычи
+    int defense;             // защита
+    int resources_gathered;  // ресурсов добыто за вылазку
+    int monsters_defeated;   // монстров побеждено за вылазку
 };
 
 struct Player* createPlayer(void);

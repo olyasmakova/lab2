@@ -27,6 +27,10 @@ struct Player* createPlayer(void) {
     p->gold = 0;
     p->x = 0;
     p->y = 0;
+    p->attack = PLAYER_BASE_ATTACK;
+    p->defense = PLAYER_BASE_DEFENSE;
+    p->resources_gathered = 0;
+    p->monsters_defeated = 0;
 
     // стартовая реликвия, у героя пока ничего не надето
     p->active_relic.effect = RELIC_NONE;

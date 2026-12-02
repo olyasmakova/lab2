@@ -103,7 +103,7 @@ int main() {
                 printf("Уже 02:00 ночи — в приключение нельзя! Пора спать.\n\n");
                 break;
             }
-            startAdventure(&map, player, &current_day, &current_hour);
+            startAdventure(&map, player, &current_day, &current_hour, item_names);
             break;
 
         case 11:
