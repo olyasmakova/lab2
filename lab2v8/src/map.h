@@ -3,9 +3,9 @@
 
 #include "config.h"
 #include "utils.h" 
-#include "entity.h"
 
 struct Player; // предварительное объявлениечтобы не было цикла включений
+struct Entity;
 
 // перечисление типов карт
 enum GameMode {

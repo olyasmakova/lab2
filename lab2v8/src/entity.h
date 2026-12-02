@@ -5,6 +5,7 @@
 #include <time.h>
 #include "config.h"
 
+struct Map;
 struct Player;  //предварительное объявление, entity работает с игроком через указатель
 
 //перечисление типов объектов мира
@@ -47,5 +48,9 @@ void mineEntity(struct Player* player, Entity* ent,
 //сбор аптечки
 //лечение и выносливость не выше максимума
 void healFromEntity(struct Player* player, Entity* ent, char* lastEvent);
+
+void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
+    const char names[][MAX_NAME_LEN], char* lastEvent);
+
 
 #endif

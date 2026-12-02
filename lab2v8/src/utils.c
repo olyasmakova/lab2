@@ -185,3 +185,21 @@ void analyzeLogs(const char* inputFile, const char* outputFile) {
 void printMemoryFree(void* ptr) {
     printf("Память структуры по адресу %p освобождена\n", ptr);
 }
+
+// фя для экстренной эвакуации
+void writeEvacuationDiary(const char* farmerName, int day, int level, int lostGold, int monstersKilled) {
+    FILE* diary = fopen("diary.txt", "a");
+    if (diary == NULL) {
+        printf("!Ошибка! Не удалось открыть diary.txt для записи эвакуации.\n");
+        return;
+    }
+
+    fprintf(diary, "=== ЭВАКУАЦИЯ ===\n");
+    fprintf(diary, "Фермер: %s\n", farmerName);
+    fprintf(diary, "Дата: День %d, Этаж %d\n", day, level);
+    fprintf(diary, "Потеряно золота: %d\n", lostGold);
+    fprintf(diary, "Убито монстров: %d\n", monstersKilled);
+    fprintf(diary, "=========================\n\n");
+
+    fclose(diary);
+}

@@ -69,4 +69,8 @@
 #define PLAYER_BASE_ATTACK      5    // базовая сила удара/добычи героя
 #define PLAYER_BASE_DEFENSE     2    // базовая защита героя
 
+#define MONSTER_REWARD 20
+#define MONSTER_REWARD_GROWTH 0.5      // на сколько процентов растёт награда с каждым этажом
+#define MONSTER_TROPHY_ID 0   // ID предмета-трофея (пусть пока так будет я усталь)
+
 #endif

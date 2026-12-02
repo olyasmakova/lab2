@@ -4,6 +4,7 @@
 #include "config.h"
 #include "player.h"
 #include <string.h>  
+#include "map.h"
 
 //генерация массива сущностей для новой карты
 Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
@@ -150,4 +151,51 @@ void healFromEntity(struct Player* player, Entity* ent, char* lastEvent) {
     removeEntity(ent);
     printf("Аптечка! Здоровье и выносливость восстановлены.\n");
     snprintf(lastEvent, EVENT_MSG_LEN, "Собрана аптечка: +HP и +выносливость");
+}
+
+void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
+    const char names[][MAX_NAME_LEN], char* lastEvent) {
+    printf("\n!!! НАЧАЛСЯ БОЙ С МОНСТРОМ !!!\n");
+
+    while (player->hp > 0 && monster->hp > 0) {
+        // Ход игрока
+        monster->hp -= player->attack;
+        if (monster->hp <= 0) {
+            monster->hp = 0;
+            break;
+        }
+
+        // Ход монстра
+        player->hp -= monster->attack;
+        if (player->hp <= 0) {
+            player->hp = 0;
+            break;
+        }
+    }
+
+    if (player->hp <= 0) {
+        snprintf(lastEvent, EVENT_MSG_LEN, "Вы погибли в бою с монстром");
+        printf("Вы погибли! Монстр оказался сильнее.\n");
+    }
+    else {
+        int currentLevel = map->mapsTravelled;  
+
+        double rewardMultiplier = 1.0 + (MONSTER_REWARD_GROWTH * (currentLevel - 1));
+        int reward = (int)(MONSTER_REWARD * rewardMultiplier);
+
+        player->gold += reward;
+        player->monsters_defeated++;
+
+        if (rand() % 100 < 30) {
+            int trophyId = MONSTER_TROPHY_ID;
+            addItemToInventory(player, trophyId, names, lastEvent);
+        }
+
+        removeEntity(monster);
+
+        snprintf(lastEvent, EVENT_MSG_LEN,
+            "Победа! Убито монстров: %d, награда: %d золота",
+            player->monsters_defeated, reward);
+        printf("Победа! Вы убили монстра и получили %d золота.\n", reward);
+    }
 }

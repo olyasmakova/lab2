@@ -1,6 +1,7 @@
 ﻿#define _CRT_SECURE_NO_WARNINGS
 #include "map.h"
 #include "player.h"
+#include "entity.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -329,7 +330,6 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
         player->x = map->heroX;
         player->y = map->heroY;
 
-        //--- PHASE 1: INPUT (только считываем команду) ---
         printf("[WASD] — ходить, [Q] — выйти домой (только у костра)\n> ");
 
         int c = getchar();
@@ -337,7 +337,6 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) continue;
         if (c >= 'A' && c <= 'Z') c = c + ('a' - 'A');
 
-        //--- PHASE 2: UPDATE (вся логика хода) ---
         int dx = 0, dy = 0;
         switch (c) {
         case 'w': dy = -1; break;
@@ -369,22 +368,26 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             //кто стоит на целевой клетке?
             Entity* ent = inside ? findEntityAt(map->entities, map->entity_count, nx, ny) : NULL;
 
-            if (ent != NULL && ent->type == ENT_MONSTER) {
-                //бой будет в коммите 4, пока монстр преграждает путь
-                printf("Монстр преграждает путь и рычит!\n");
-                snprintf(lastEvent, EVENT_MSG_LEN, "Монстр преграждает путь");
+            if (ent != NULL) {
+                if (ent->type == ENT_MONSTER) {
+                    combatWithMonster(player, map, ent, names, lastEvent);
+                }
+                else if (ent->type != ENT_HEAL) {
+                    // добыча ресурсов (дерево/камень)
+                    mineEntity(player, ent, names, lastEvent);
+                }
             }
             else if (ent != NULL && ent->type != ENT_HEAL) {
-                //добыча: герой стоит на месте, тратит 2 стамины
+                //герой стоит на месте, тратит 2 стамины
                 mineEntity(player, ent, names, lastEvent);
             }
             else {
-                //пустая клетка или аптечка — обычный шаг
+                //пустая клетка или аптечка обычный шаг
                 moved = moveHero(map, dx, dy);
                 if (moved) {
                     snprintf(lastEvent, EVENT_MSG_LEN, "Вы сделали шаг.");
 
-                    //шаг на аптечку: сущность на новой клетке героя
+                    //шаг на аптечку сущность на новой клетке героя
                     Entity* heal = findEntityAt(map->entities, map->entity_count,
                         map->heroX, map->heroY);
                     if (heal != NULL && heal->type == ENT_HEAL) {
@@ -404,7 +407,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
                         }
                         player->stamina -= stepCost;
 
-                        //камень тролля: +1 HP за шаг
+                        //камень тролля +1 HP за шаг
                         if (player->active_relic.effect == RELIC_HEAL && player->hp < player->max_hp) {
                             player->hp += 1;
                         }
@@ -416,17 +419,37 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             }
         }
 
-        //экстренная эвакуация (стамина 0 или время дошло до 02:00)
-        if (player->stamina <= 0 || *hour == NIGHT_HOUR) {
-            int lost = player->gold / 2;
-            player->gold -= lost;
-            printf("\nВы падаете без сил! Спасательная служба доставила героя домой\n");
-            printf("и забрала половину золота за услуги (-%d).\n", lost);
-            snprintf(lastEvent, EVENT_MSG_LEN, "Экстренная эвакуация! -%d золота", lost);
-            map->active = 0;
+        //герой умер от урона?
+        if (player->hp <= 0) {
+            int lostGold = player->gold / 2;
+            player->gold -= lostGold;
+
+            printf("\nВаше здоровье упало до нуля! Спасательная служба эвакуировала героя.\n");
+            printf("За услуги эвакуации удержана половина золота (-%d).\n", lostGold);
+            snprintf(lastEvent, EVENT_MSG_LEN, "Эвакуация по смерти! -%d золота", lostGold);
+
+            // запись в дневник
+            writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold, player->monsters_defeated);
+
+            map->active = 0; // останавливаем игру
         }
 
-        //--- PHASE 3: RENDER (рисуем мир ПОСЛЕ обновления) ---
+        // экстренная эвакуация (стамина 0 или ночь)
+        if (player->stamina <= 0 || *hour == NIGHT_HOUR) {
+            int lostGold = player->gold / 2;
+            player->gold -= lostGold;
+
+            printf("\nВы падаете без сил! Спасательная служба доставила героя домой\n");
+            printf("и забрала половину золота за услуги (-%d).\n", lostGold);
+            snprintf(lastEvent, EVENT_MSG_LEN, "Экстренная эвакуация! -%d золота", lostGold);
+
+            // записываем в дневник
+            writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold, player->monsters_defeated);
+
+            map->active = 0; // останавливаем игру
+        }
+
+        //рисуем мир после обновления
         printHUD(player, map, *day, *hour);
         printMap(map);
         printf("Последнее событие: %s\n", lastEvent);
