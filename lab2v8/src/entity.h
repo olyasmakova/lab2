@@ -20,6 +20,7 @@ typedef enum {
 typedef struct {
     EntityType type;
     char symbol;
+    char underSymbol;
     int x, y;
     int hp, max_hp;
     int attack;

@@ -161,14 +161,20 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
 
     while (player->hp > 0 && monster->hp > 0) {
         // Ход игрока
-        monster->hp -= player->attack;
+        int playerDamage = player->attack - (monster->defense / 2);
+        if (playerDamage < 1) playerDamage = 1;
+        monster->hp -= playerDamage;
+
         if (monster->hp <= 0) {
             monster->hp = 0;
             break;
         }
 
         // Ход монстра
-        player->hp -= monster->attack;
+        int monsterDamage = monster->attack - (player->defense / 2);
+        if (monsterDamage < 1) monsterDamage = 1;
+        player->hp -= monsterDamage;
+
         if (player->hp <= 0) {
             player->hp = 0;
             break;
@@ -180,8 +186,7 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
         printf("Вы погибли! Монстр оказался сильнее.\n");
     }
     else {
-        int currentLevel = map->mapsTravelled;  
-
+        int currentLevel = map->mapsTravelled;
         double rewardMultiplier = 1.0 + (MONSTER_REWARD_GROWTH * (currentLevel - 1));
         int reward = (int)(MONSTER_REWARD * rewardMultiplier);
 
@@ -199,5 +204,55 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
             "Победа! Убито монстров: %d, награда: %d золота",
             player->monsters_defeated, reward);
         printf("Победа! Вы убили монстра и получили %d золота.\n", reward);
+    }
+}
+
+// проверяет можно ли монстру встать на (x, y)
+static int canMoveTo(struct Map* map, int x, int y) {
+    if (x < 0 || x >= map->width || y < 0 || y >= map->height)
+        return 0;
+
+    char cell = map->grid[y][x];
+    return (cell == CHAR_EMPTY || cell == CHAR_HERO);
+}
+
+void moveMonsters(struct Map* map, struct Player* player,
+    Entity* entities, int count, char* lastEvent) {
+
+    //вверх, вниз, влево, вправо
+    int dx[4] = { 0, 0, -1, 1 };
+    int dy[4] = { -1, 1, 0, 0 };
+
+    for (int i = 0; i < count; i++) {
+        Entity* ent = &entities[i];
+
+        if (ent->type != ENT_MONSTER || ent->hp <= 0 || !ent->is_alive)
+            continue;
+
+        int dir = rand() % 4;
+        int nx = ent->x + dx[dir];
+        int ny = ent->y + dy[dir];
+
+        if (canMoveTo(map, nx, ny)) {
+            map->grid[ent->y][ent->x] = ent->underSymbol;
+
+            ent->x = nx;
+            ent->y = ny;
+
+            ent->underSymbol = map->grid[ny][nx];
+
+            map->grid[ny][nx] = ent->symbol;
+
+            if (nx == player->x && ny == player->y) {
+                snprintf(lastEvent, EVENT_MSG_LEN, "Монстр подкрался и напал первым!");
+
+                int damage = ent->attack - (player->defense / 2);
+                if (damage < 1) damage = 1;
+
+                player->hp -= damage;
+                printf("\n!!! МОНСТР НАПАЛ ПЕРВЫМ! Вы получили %d урона.\n", damage);
+
+            }
+        }
     }
 }

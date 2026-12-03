@@ -463,6 +463,9 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             map->active = 0; // останавливаем игру
         }
 
+        // блуждающие монстры
+        moveMonsters(map, player, map->entities, map->entity_count, lastEvent);
+
         //рисуем мир после обновления
         printHUD(player, map, *day, *hour);
         printMap(map);
