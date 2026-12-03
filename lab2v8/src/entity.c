@@ -116,12 +116,12 @@ static void addItemToInventory(struct Player* player, int itemId,
 }
 
 //добыча ресурса: герой стоит на месте, тратит 2 стамины
-void mineEntity(struct Player* player, Entity* ent,
+int mineEntity(struct Player* player, Entity* ent,
     const char names[][MAX_NAME_LEN], char* lastEvent) {
     if (player->stamina < ACTION_STAMINA_COST) {
         printf("Слишком мало выносливости для добычи!\n");
         snprintf(lastEvent, EVENT_MSG_LEN, "Не хватило выносливости на добычу");
-        return;
+        return 0;
     }
     player->stamina -= ACTION_STAMINA_COST;
 
@@ -129,11 +129,13 @@ void mineEntity(struct Player* player, Entity* ent,
     if (ent->hp <= 0) {
         addItemToInventory(player, ent->drop_item_id, names, lastEvent);
         removeEntity(ent);
+        return 1;
     }
     else {
         printf("Удар! Прочность объекта: %d/%d\n", ent->hp, ent->max_hp);
         snprintf(lastEvent, EVENT_MSG_LEN, "Удар по объекту, прочность %d/%d",
             ent->hp, ent->max_hp);
+        return 0;
     }
 }
 

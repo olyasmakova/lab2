@@ -42,7 +42,7 @@ void removeEntity(Entity* ent);
 
 //добыча ресурса 
 //герой стоит на месте, тратит 2 стамины, уменьшает прочность
-void mineEntity(struct Player* player, Entity* ent,
+int mineEntity(struct Player* player, Entity* ent,
     const char names[][MAX_NAME_LEN], char* lastEvent);
 
 //сбор аптечки

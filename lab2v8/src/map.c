@@ -320,6 +320,9 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
 
     //буфер последнего события (фаза Render выводит его под картой)
     char lastEvent[EVENT_MSG_LEN] = "Начало приключения";
+    int monstersKilledTotal = 0;
+    int itemsCollectedTotal = 0;
+
 
     printf("\n=== ВЫ В ЛЕСУ ===\n");
     printf("Легенда: . , = пусто, T = дерево, R = камень, + = аптечка,\n");
@@ -345,6 +348,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
         case 'd': dx = 1;  break;
         case 'q':
             if (map->underHero == CHAR_CAMPFIRE) {
+                logAdventureEnd(player->name, *day, map->mapsTravelled, player->gold, monstersKilledTotal, itemsCollectedTotal);
                 map->active = 0;
                 printf("\nВы вернулись домой у костра! Пройдено карт: %d\n\n", map->mapsTravelled);
             }
@@ -365,49 +369,59 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             int ny = map->heroY + dy;
             int inside = (nx >= 0 && nx < map->width && ny >= 0 && ny < map->height);
 
-            //кто стоит на целевой клетке?
             Entity* ent = inside ? findEntityAt(map->entities, map->entity_count, nx, ny) : NULL;
 
             if (ent != NULL) {
                 if (ent->type == ENT_MONSTER) {
                     combatWithMonster(player, map, ent, names, lastEvent);
+                    if (ent->hp <= 0) {
+                        monstersKilledTotal++;
+                    }
                 }
-                else if (ent->type != ENT_HEAL) {
-                    // добыча ресурсов (дерево/камень)
-                    mineEntity(player, ent, names, lastEvent);
+                else if (ent->type == ENT_HEAL) {
+                    // АПТЕЧКА: просто лечимся, шаг «автоматически» считается
+                    healFromEntity(player, ent, lastEvent);
+                    // После healFromEntity сущность уже удалена (removeEntity)
+                    // Теперь можно спокойно сделать шаг на эту клетку
+                    moved = moveHero(map, dx, dy);
+                    if (moved) {
+                        snprintf(lastEvent, EVENT_MSG_LEN, "Вы подобрали аптечку и сделали шаг.");
+                    }
                 }
-            }
-            else if (ent != NULL && ent->type != ENT_HEAL) {
-                //герой стоит на месте, тратит 2 стамины
-                mineEntity(player, ent, names, lastEvent);
+                else {
+                    // Дерево/камень: добыча на месте
+                    if (mineEntity(player, ent, names, lastEvent)) {
+                        itemsCollectedTotal++;
+                        // Добыли предмет — теперь можно шагнуть на эту клетку (она теперь пустая)
+                        moved = moveHero(map, dx, dy);
+                        if (moved) {
+                            snprintf(lastEvent, EVENT_MSG_LEN, "Вы добыли ресурс и сделали шаг.");
+                        }
+                    }
+                    else {
+                        // Не хватило стамины или объект ещё не разбит — шаг не делаем
+                        snprintf(lastEvent, EVENT_MSG_LEN, "Недостаточно выносливости или объект слишком крепкий.");
+                    }
+                }
             }
             else {
-                //пустая клетка или аптечка обычный шаг
+                // Пусто — обычный шаг
                 moved = moveHero(map, dx, dy);
                 if (moved) {
                     snprintf(lastEvent, EVENT_MSG_LEN, "Вы сделали шаг.");
 
-                    //шаг на аптечку сущность на новой клетке героя
-                    Entity* heal = findEntityAt(map->entities, map->entity_count,
-                        map->heroX, map->heroY);
-                    if (heal != NULL && heal->type == ENT_HEAL) {
-                        healFromEntity(player, heal, lastEvent);
-                    }
-
-                    //переход через вход в пещеру O
+                    // Переход через вход в пещеру
                     if (map->underHero == CHAR_CAVE) {
                         if (!moveToNextMap(map, player, day, hour)) break;
                         snprintf(lastEvent, EVENT_MSG_LEN, "Переход на новую карту");
                     }
                     else {
-                        //каждый успешный шаг тратит выносливость (кольцо жадности дороже)
                         int stepCost = STEP_STAMINA_COST;
                         if (player->active_relic.effect == RELIC_GREED) {
                             stepCost = RELIC_GREED_STEP_COST;
                         }
                         player->stamina -= stepCost;
 
-                        //камень тролля +1 HP за шаг
                         if (player->active_relic.effect == RELIC_HEAL && player->hp < player->max_hp) {
                             player->hp += 1;
                         }

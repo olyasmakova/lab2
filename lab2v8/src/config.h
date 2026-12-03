@@ -71,6 +71,6 @@
 
 #define MONSTER_REWARD 20
 #define MONSTER_REWARD_GROWTH 0.5      // на сколько процентов растёт награда с каждым этажом
-#define MONSTER_TROPHY_ID 0   // ID предмета-трофея (пусть пока так будет я усталь)
+#define MONSTER_TROPHY_ID 12   // ID предмета-трофея 
 
 #endif

@@ -203,3 +203,20 @@ void writeEvacuationDiary(const char* farmerName, int day, int level, int lostGo
 
     fclose(diary);
 }
+
+void logAdventureEnd(const char* heroName, int day, int floor, int gold, int monstersKilled, int itemsCollected) {
+    FILE* diary = fopen("diary.txt", "a");
+    if (diary == NULL) {
+        return;
+    }
+
+    fprintf(diary, "=== ПРИКЛЮЧЕНИЕ ===\n");
+    fprintf(diary, "Герой: %s\n", heroName);
+    fprintf(diary, "Дата: День %d | Пройдено карт: %d\n", day, floor);
+    fprintf(diary, "Золото на выходе: %d\n", gold);
+    fprintf(diary, "Убито монстров: %d\n", monstersKilled);
+    fprintf(diary, "Собрано ресурсов: %d\n", itemsCollected);
+    fprintf(diary, "=========================\n\n");
+
+    fclose(diary);
+}
