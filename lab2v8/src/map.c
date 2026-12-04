@@ -401,10 +401,6 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
                     // дерево/камень: добыча на месте, герой НЕ двигается 
                     if (mineEntity(player, ent, names, lastEvent)) {
                         itemsCollectedTotal++;
-                        snprintf(lastEvent, EVENT_MSG_LEN, "Вы добыли ресурс. Объект разрушен.");
-                    }
-                    else {
-                        snprintf(lastEvent, EVENT_MSG_LEN, "Недостаточно выносливости или объект слишком крепкий.");
                     }
                 }
             }
