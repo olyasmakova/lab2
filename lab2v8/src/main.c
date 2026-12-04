@@ -103,6 +103,11 @@ int main() {
                 printf("Уже 02:00 ночи — в приключение нельзя! Пора спать.\n\n");
                 break;
             }
+
+            //сброс счётчиков перед новой вылазкой
+            player->resources_gathered = 0;
+            player->monsters_defeated = 0;
+
             startAdventure(&map, player, &current_day, &current_hour, item_names);
             break;
 

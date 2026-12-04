@@ -2,7 +2,7 @@
 #define CONFIG_H
 
 #define DAY_HOURS 24
-#define MAX_ITEMS 12
+#define MAX_ITEMS 13
 #define MAX_NAME_LEN 64
 #define MAX_FARMER_NAME 32
 
@@ -49,7 +49,6 @@
 
 // СУЩНОСТИ (лабораторная 6)
 #define ENTITY_DENSITY_PERCENT  10   // % площади карты, занятой сущностями
-#define GROWTH_COEFFICIENT      5    // прирост статов с каждой пройденной картой
 #define ACTION_STAMINA_COST     2    // стамина за активное действие (рубка/добыча)
 
 #define TREE_MAX_HP             10   // прочность дерева
@@ -70,7 +69,13 @@
 #define PLAYER_BASE_DEFENSE     2    // базовая защита героя
 
 #define MONSTER_REWARD 20
-#define MONSTER_REWARD_GROWTH 0.5      // на сколько процентов растёт награда с каждым этажом
+#define MONSTER_REWARD_GROWTH 0.5     
 #define MONSTER_TROPHY_ID 12   // ID предмета-трофея 
+
+#define MONSTER_SPAWN_PERCENT  5   // шанс монстра при генерации
+#define HEAL_SPAWN_PERCENT     15  // шанс аптечки при генерации
+#define TREE_SPAWN_PERCENT     60  // шанс дерева (камень остаток)
+
+#define GROWTH_COEFFICIENT 0.5   // прирост статов за каждую карту +50%
 
 #endif

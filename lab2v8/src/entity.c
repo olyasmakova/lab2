@@ -3,12 +3,11 @@
 #include "entity.h"
 #include "config.h"
 #include "player.h"
-#include <string.h>  
 #include "map.h"
 
 //генерация массива сущностей для новой карты
-Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
-    int totalCells = width * height;
+Entity* generateEntities(const struct Map* map, int* count) {
+    int totalCells = map->width * map->height;
     *count = (totalCells * ENTITY_DENSITY_PERCENT) / 100;
     if (*count == 0) *count = 1;   // хотя бы одна сущность на карте
 
@@ -21,15 +20,16 @@ Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
 
     //рост статов
     //базовое * (1 + коэффициент * карты)
-    double growth = 1.0 + (GROWTH_COEFFICIENT * mapsTravelled) / 10.0;
+    double growth = 1.0 + GROWTH_COEFFICIENT * map->mapsTravelled;
 
     for (int i = 0; i < *count; i++) {
         Entity* e = &entities[i];
 
-        //случайный тип:
-        //5% монстр, 10% аптечка, 45% дерево, 40% камень
-        int roll = rand() % 100;
-        if (roll < 5) {
+        //случайный тип (шкала PERCENT_MAX):
+        //MONSTER_SPAWN_PERCENT монстры, дальше аптечки,
+        //дальше деревья, камни это остаток шкалы
+        int roll = rand() % PERCENT_MAX;
+        if (roll < MONSTER_SPAWN_PERCENT) {
             e->type = ENT_MONSTER;
             e->symbol = 'M';
             e->hp = (int)(MONSTER_BASE_HP * growth);
@@ -37,7 +37,7 @@ Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
             e->defense = (int)(MONSTER_BASE_DEFENSE * growth);
             e->drop_item_id = 0;   // награда и трофей обрабатываются отдельно
         }
-        else if (roll < 15) {
+        else if (roll < MONSTER_SPAWN_PERCENT + HEAL_SPAWN_PERCENT) {
             e->type = ENT_HEAL;
             e->symbol = '+';
             e->hp = 1;
@@ -45,7 +45,7 @@ Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
             e->defense = 0;
             e->drop_item_id = 0;
         }
-        else if (roll < 60) {
+        else if (roll < TREE_SPAWN_PERCENT) {
             e->type = ENT_TREE;
             e->symbol = 'T';
             e->hp = (int)(TREE_MAX_HP * growth);
@@ -64,8 +64,18 @@ Entity* generateEntities(int width, int height, int mapsTravelled, int* count) {
 
         e->max_hp = e->hp;
         e->is_alive = 1;
-        e->x = rand() % width;
-        e->y = rand() % height;
+
+        //ищем свободную клетку
+        // не стена, не пещера, не костёр, не герой,
+        //и нет другой уже размещённой сущности
+        char cell;
+        do {
+            e->x = rand() % map->width;
+            e->y = rand() % map->height;
+            cell = map->grid[e->y][e->x];
+        } while (cell == CHAR_WALL || cell == CHAR_CAVE || cell == CHAR_CAMPFIRE ||
+            cell == CHAR_HERO ||
+            findEntityAt(entities, i, e->x, e->y) != NULL);
     }
 
     return entities;
@@ -141,8 +151,6 @@ int mineEntity(struct Player* player, Entity* ent,
 
 //сбор аптечки: лечение не выше максимума
 void healFromEntity(struct Player* player, Entity* ent, char* lastEvent) {
-    int oldHp = player->hp;
-    int oldStam = player->stamina;
 
     player->hp += HEAL_HP_AMOUNT;
     if (player->hp > player->max_hp) player->hp = player->max_hp;
@@ -193,7 +201,7 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
         player->gold += reward;
         player->monsters_defeated++;
 
-        if (rand() % 100 < 30) {
+        if (rand() % PERCENT_MAX < MONSTER_TROPHY_CHANCE) {
             int trophyId = MONSTER_TROPHY_ID;
             addItemToInventory(player, trophyId, names, lastEvent);
         }
@@ -217,7 +225,8 @@ static int canMoveTo(struct Map* map, int x, int y) {
 }
 
 void moveMonsters(struct Map* map, struct Player* player,
-    Entity* entities, int count, char* lastEvent) {
+    Entity* entities, int count,
+    const char names[][MAX_NAME_LEN], char* lastEvent) {
 
     //вверх, вниз, влево, вправо
     int dx[4] = { 0, 0, -1, 1 };
@@ -233,25 +242,27 @@ void moveMonsters(struct Map* map, struct Player* player,
         int nx = ent->x + dx[dir];
         int ny = ent->y + dy[dir];
 
-        if (canMoveTo(map, nx, ny)) {
-            map->grid[ent->y][ent->x] = ent->underSymbol;
+        //клетка пуста И на ней нет другой сущности (не слипаемся)
+        if (!canMoveTo(map, nx, ny) ||
+            findEntityAt(entities, count, nx, ny) != NULL)
+            continue;
 
-            ent->x = nx;
-            ent->y = ny;
+        ent->x = nx;
+        ent->y = ny;
 
-            ent->underSymbol = map->grid[ny][nx];
+        //столкновение с героем 
+        // координаты из карты
+        if (nx == map->heroX && ny == map->heroY) {
+            snprintf(lastEvent, EVENT_MSG_LEN, "Монстр подкрался и напал первым!");
 
-            map->grid[ny][nx] = ent->symbol;
+            int damage = ent->attack - (player->defense / 2);
+            if (damage < 1) damage = 1;
+            player->hp -= damage;
+            printf("\n!!! МОНСТР НАПАЛ ПЕРВЫМ! Вы получили %d урона.\n", damage);
 
-            if (nx == player->x && ny == player->y) {
-                snprintf(lastEvent, EVENT_MSG_LEN, "Монстр подкрался и напал первым!");
-
-                int damage = ent->attack - (player->defense / 2);
-                if (damage < 1) damage = 1;
-
-                player->hp -= damage;
-                printf("\n!!! МОНСТР НАПАЛ ПЕРВЫМ! Вы получили %d урона.\n", damage);
-
+            //герой отвечает той же боёвкой, что и при своей атаке
+            if (player->hp > 0) {
+                combatWithMonster(player, map, ent, names, lastEvent);
             }
         }
     }

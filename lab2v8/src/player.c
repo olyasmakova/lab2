@@ -73,7 +73,18 @@ void printInventory(const int inventory[], const char names[][MAX_NAME_LEN]) {
     printf("\n--- ИНВЕНТАРЬ ФЕРМЕРА ---\n");
     for (int i = 0; i < MAX_ITEMS; i++) {
         int id = inventory[i];
+
+        // защита от выхода за границы имён
+        if (id < 0 || id >= MAX_ITEMS) {
+            printf("Слот %d: [НЕИЗВЕСТНЫЙ ПРЕДМЕТ (ID %d)]\n", i, id);
+            continue;
+        }
+
         const char* name = names[id];
+        //если имя не загрузилось
+        if (name == NULL || *name == '\0') {
+            name = "[Имя не загружено]";
+        }
 
         if (id == 0) {
             printf("Слот %d: [%s]\n", i, name);
@@ -210,13 +221,14 @@ void searchItemByName(const int inventory[], const char names[][MAX_NAME_LEN]) {
 }
 
 Relic generateRandomRelic(void) {
-    Relic r;
-    int type = rand() % RELIC_TYPES_COUNT;
+    static const Relic relics[RELIC_TYPES_COUNT] = {
+        { RELIC_GREED, "Кольцо жадности" },
+        { RELIC_QUICK, "Сапоги-скороходы" },
+        { RELIC_HEAL, "Камень тролля" }
+    };
 
-    if (type == 0) { r.effect = RELIC_GREED; r.name = "Кольцо жадности"; }
-    else if (type == 1) { r.effect = RELIC_QUICK; r.name = "Сапоги-скороходы"; }
-    else { r.effect = RELIC_HEAL;  r.name = "Камень тролля"; }
-    return r;
+    int type = rand() % RELIC_TYPES_COUNT;
+    return relics[type];
 }
 
 // персонаж существует? если нет предупреждение и 0

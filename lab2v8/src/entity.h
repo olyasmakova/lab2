@@ -1,8 +1,6 @@
 ﻿#ifndef ENTITY_H
 #define ENTITY_H
 
-#include <stdlib.h>
-#include <time.h>
 #include "config.h"
 
 struct Map;
@@ -20,7 +18,6 @@ typedef enum {
 typedef struct {
     EntityType type;
     char symbol;
-    char underSymbol;
     int x, y;
     int hp, max_hp;
     int attack;
@@ -29,8 +26,7 @@ typedef struct {
     int is_alive;
 } Entity;
 
-//генерация массива сущностей для новой карты
-Entity* generateEntities(int width, int height, int level_depth, int* count);
+Entity* generateEntities(const struct Map* map, int* count);
 
 //освобождение памяти массива сущностей с отладочным выводом
 void freeEntities(Entity** entities);
@@ -50,8 +46,11 @@ int mineEntity(struct Player* player, Entity* ent,
 //лечение и выносливость не выше максимума
 void healFromEntity(struct Player* player, Entity* ent, char* lastEvent);
 
-void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
+void moveMonsters(struct Map* map, struct Player* player,
+    Entity* entities, int count,
     const char names[][MAX_NAME_LEN], char* lastEvent);
 
+void combatWithMonster(struct Player* player, struct Map* map,
+    Entity* monster, const char names[][MAX_NAME_LEN], char* lastEvent);
 
 #endif

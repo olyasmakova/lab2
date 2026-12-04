@@ -40,28 +40,38 @@ struct Map* createMapObject(void) {
     return m;
 }
 
-// освобождение карты (сначала строки, потом массив указателей, потом структура)
 void freeMap(struct Map** mapPtr) {
-    if (*mapPtr == NULL) return;
+    //если указатель на указатель или сама карта NULL сразу выходим
+    if (mapPtr == NULL || *mapPtr == NULL) {
+        return;
+    }
 
     struct Map* map = *mapPtr;
 
     // сначала сущности
     if (map->entities != NULL) {
-        freeEntities(&map->entities);
+        freeEntities(&map->entities); // эта функция сама обнулит указатель внутри
         map->entity_count = 0;
     }
 
-    if (map->grid != NULL) {
+    // сетка
+    if (map->grid != NULL && map->height > 0) {
         for (int i = 0; i < map->height; i++) {
             free(map->grid[i]);
+            map->grid[i] = NULL;
         }
         free(map->grid);
+        map->grid = NULL;
     }
+
+    // освобождаем саму структуру карты
     printMemoryFree(map);
     free(map);
+
+    // обнуляем внешний указатель, чтобы он точно стал NULL
     *mapPtr = NULL;
 }
+
 
 void printMap(const struct Map* map) {
     for (int y = 0; y < map->height; y++) {
@@ -143,7 +153,7 @@ void generateForest(struct Map* map) {
 
     // массив сущностей этой карты (старые, если были, чистим)
     freeEntities(&map->entities);
-    map->entities = generateEntities(w, h, map->mapsTravelled, &map->entity_count);
+    map->entities = generateEntities(map, &map->entity_count);
 }
 
 //generateCave теперь пишет в структуру
@@ -194,7 +204,7 @@ void generateCave(struct Map* map) {
 
     // массив сущностей этой карты
     freeEntities(&map->entities);
-    map->entities = generateEntities(w, h, map->mapsTravelled, &map->entity_count);
+    map->entities = generateEntities(map, &map->entity_count);
 }
 
 // переход через вход в пещеру O
@@ -433,6 +443,11 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             }
         }
 
+        // блуждающие монстры
+        if (map->active) {
+            moveMonsters(map, player, map->entities, map->entity_count, names, lastEvent);
+        }
+
         //герой умер от урона?
         if (player->hp <= 0) {
             int lostGold = player->gold / 2;
@@ -443,7 +458,8 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             snprintf(lastEvent, EVENT_MSG_LEN, "Эвакуация по смерти! -%d золота", lostGold);
 
             // запись в дневник
-            writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold, player->monsters_defeated);
+            writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold,
+                player->monsters_defeated, itemsCollectedTotal);
 
             map->active = 0; // останавливаем игру
         }
@@ -458,13 +474,11 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             snprintf(lastEvent, EVENT_MSG_LEN, "Экстренная эвакуация! -%d золота", lostGold);
 
             // записываем в дневник
-            writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold, player->monsters_defeated);
+            writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold,
+                player->monsters_defeated, itemsCollectedTotal);
 
             map->active = 0; // останавливаем игру
         }
-
-        // блуждающие монстры
-        moveMonsters(map, player, map->entities, map->entity_count, lastEvent);
 
         //рисуем мир после обновления
         printHUD(player, map, *day, *hour);

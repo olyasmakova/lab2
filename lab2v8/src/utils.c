@@ -57,7 +57,7 @@ void workTime(int* day, int* hour) {
 void loadItemNames(char names[][MAX_NAME_LEN]) {
     static const char* defaults[] = {
         "Пусто", "Мотыга", "Семена пшеницы", "Вода", "Удобрения",
-        "Корзинка", "Морковь", "Лопата", "Картошка", "Лампочка", "Дерево", "Камень"
+        "Корзинка", "Морковь", "Лопата", "Картошка", "Лампочка", "Дерево", "Камень", "Трофей монстра"
     };
 
     FILE* file = fopen("items.txt", "r");
@@ -187,7 +187,8 @@ void printMemoryFree(void* ptr) {
 }
 
 // фя для экстренной эвакуации
-void writeEvacuationDiary(const char* farmerName, int day, int level, int lostGold, int monstersKilled) {
+void writeEvacuationDiary(const char* farmerName, int day, int level,
+    int lostGold, int monstersKilled, int itemsCollected) {
     FILE* diary = fopen("diary.txt", "a");
     if (diary == NULL) {
         printf("!Ошибка! Не удалось открыть diary.txt для записи эвакуации.\n");
@@ -195,10 +196,11 @@ void writeEvacuationDiary(const char* farmerName, int day, int level, int lostGo
     }
 
     fprintf(diary, "=== ЭВАКУАЦИЯ ===\n");
-    fprintf(diary, "Фермер: %s\n", farmerName);
+    fprintf(diary, "Герой: %s\n", farmerName);
     fprintf(diary, "Дата: День %d, Этаж %d\n", day, level);
     fprintf(diary, "Потеряно золота: %d\n", lostGold);
     fprintf(diary, "Убито монстров: %d\n", monstersKilled);
+    fprintf(diary, "Собрано ресурсов: %d\n", itemsCollected);
     fprintf(diary, "=========================\n\n");
 
     fclose(diary);
