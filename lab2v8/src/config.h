@@ -39,7 +39,6 @@
 #define RELIC_DROP_CHANCE  20  // шанс 20% найти реликвию при переходе
 #define RELIC_SELL_PRICE   25  // цена продажи реликвии на месте
 #define RELIC_QUICK_COST   1   // стоимость перехода с сапогами скороходами
-#define RELIC_GREED_STEP_COST 2  // шаг с кольцом жадности тратит 2 стамины
 
 #define RELIC_TYPES_COUNT  3   // количество видов реликвий
 #define PERCENT_MAX        100 // шкала для расчёта процентов (шансы)
@@ -53,9 +52,9 @@
 
 #define TREE_MAX_HP             10   // прочность дерева
 #define ROCK_MAX_HP             15   // прочность камня
-#define MONSTER_BASE_HP         10   // базовое здоровье монстра
-#define MONSTER_BASE_ATTACK     3    // базовая атака монстра
-#define MONSTER_BASE_DEFENSE    1    // базовая защита монстра
+#define MONSTER_BASE_HP         15   // базовое здоровье монстра
+#define MONSTER_BASE_ATTACK     10   // базовая атака монстра
+#define MONSTER_BASE_DEFENSE    2    // базовая защита монстра
 
 #define HEAL_HP_AMOUNT          10   // лечение от аптечки/куста
 #define HEAL_STAMINA_AMOUNT     10   // восстановление выносливости
@@ -77,5 +76,7 @@
 #define TREE_SPAWN_PERCENT     60  // шанс дерева (камень остаток)
 
 #define GROWTH_COEFFICIENT 0.5   // прирост статов за каждую карту +50%
+
+#define MONSTER_CHASE_CHANCE  50   // процент ходов, когда монстр охотится на героя
 
 #endif

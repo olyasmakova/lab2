@@ -72,7 +72,6 @@ void freeMap(struct Map** mapPtr) {
     *mapPtr = NULL;
 }
 
-
 void printMap(const struct Map* map) {
     for (int y = 0; y < map->height; y++) {
         for (int x = 0; x < map->width; x++) {
@@ -235,7 +234,7 @@ int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour) {
     map->mapsTravelled++;
     printf("=== Пройдено карт: %d ===\n", map->mapsTravelled);
 
-    // переход на новую карту.стамина зависит от сапог-скороходов
+    // переход на новую карту. стамина зависит от сапог-скороходов
     int mapChangeCost = FLOOR_STAMINA_COST;
     if (player->active_relic.effect == RELIC_QUICK) {
         mapChangeCost = RELIC_QUICK_COST;   // сапоги 1 вместо 5
@@ -330,9 +329,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
 
     //буфер последнего события (фаза Render выводит его под картой)
     char lastEvent[EVENT_MSG_LEN] = "Начало приключения";
-    int monstersKilledTotal = 0;
     int itemsCollectedTotal = 0;
-
 
     printf("\n=== ВЫ В ЛЕСУ ===\n");
     printf("Легенда: . , = пусто, T = дерево, R = камень, + = аптечка,\n");
@@ -343,8 +340,16 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
         player->x = map->heroX;
         player->y = map->heroY;
 
+        //фаза Render очищаем экран и рисуем мир
+        system("cls");
+        printHUD(player, map, *day, *hour);
+        printMap(map);
+        printf("Последнее событие: %s\n", lastEvent);
+        printf("\n");
+
         printf("[WASD] — ходить, [Q] — выйти домой (только у костра)\n> ");
 
+        //фаза Input читаем команду
         int c = getchar();
         if (c == '\n') continue;
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) continue;
@@ -358,7 +363,8 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
         case 'd': dx = 1;  break;
         case 'q':
             if (map->underHero == CHAR_CAMPFIRE) {
-                logAdventureEnd(player->name, *day, map->mapsTravelled, player->gold, monstersKilledTotal, itemsCollectedTotal);
+                logAdventureEnd(player->name, *day, map->mapsTravelled, player->gold,
+                    player->monsters_defeated, itemsCollectedTotal);
                 map->active = 0;
                 printf("\nВы вернулись домой у костра! Пройдено карт: %d\n\n", map->mapsTravelled);
             }
@@ -372,8 +378,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             break;
         }
 
-        int moved = 0;
-
+        //фаза Update движение и взаимодействия
         if (dx != 0 || dy != 0) {
             int nx = map->heroX + dx;
             int ny = map->heroY + dy;
@@ -384,53 +389,37 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             if (ent != NULL) {
                 if (ent->type == ENT_MONSTER) {
                     combatWithMonster(player, map, ent, names, lastEvent);
-                    if (ent->hp <= 0) {
-                        monstersKilledTotal++;
-                    }
                 }
                 else if (ent->type == ENT_HEAL) {
-                    // АПТЕЧКА: просто лечимся, шаг «автоматически» считается
+                    // аптечка: лечимся и шагаем на её клетку
                     healFromEntity(player, ent, lastEvent);
-                    // После healFromEntity сущность уже удалена (removeEntity)
-                    // Теперь можно спокойно сделать шаг на эту клетку
-                    moved = moveHero(map, dx, dy);
-                    if (moved) {
+                    if (moveHero(map, dx, dy)) {
                         snprintf(lastEvent, EVENT_MSG_LEN, "Вы подобрали аптечку и сделали шаг.");
                     }
                 }
                 else {
-                    // Дерево/камень: добыча на месте
+                    // дерево/камень: добыча на месте, герой НЕ двигается 
                     if (mineEntity(player, ent, names, lastEvent)) {
                         itemsCollectedTotal++;
-                        // Добыли предмет — теперь можно шагнуть на эту клетку (она теперь пустая)
-                        moved = moveHero(map, dx, dy);
-                        if (moved) {
-                            snprintf(lastEvent, EVENT_MSG_LEN, "Вы добыли ресурс и сделали шаг.");
-                        }
+                        snprintf(lastEvent, EVENT_MSG_LEN, "Вы добыли ресурс. Объект разрушен.");
                     }
                     else {
-                        // Не хватило стамины или объект ещё не разбит — шаг не делаем
                         snprintf(lastEvent, EVENT_MSG_LEN, "Недостаточно выносливости или объект слишком крепкий.");
                     }
                 }
             }
             else {
-                // Пусто — обычный шаг
-                moved = moveHero(map, dx, dy);
-                if (moved) {
+                // пусто обычный шаг
+                if (moveHero(map, dx, dy)) {
                     snprintf(lastEvent, EVENT_MSG_LEN, "Вы сделали шаг.");
 
-                    // Переход через вход в пещеру
+                    // переход через вход в пещеру
                     if (map->underHero == CHAR_CAVE) {
                         if (!moveToNextMap(map, player, day, hour)) break;
                         snprintf(lastEvent, EVENT_MSG_LEN, "Переход на новую карту");
                     }
                     else {
-                        int stepCost = STEP_STAMINA_COST;
-                        if (player->active_relic.effect == RELIC_GREED) {
-                            stepCost = RELIC_GREED_STEP_COST;
-                        }
-                        player->stamina -= stepCost;
+                        player->stamina -= STEP_STAMINA_COST;
 
                         if (player->active_relic.effect == RELIC_HEAL && player->hp < player->max_hp) {
                             player->hp += 1;
@@ -443,13 +432,14 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             }
         }
 
-        // блуждающие монстры
+        // блуждающие монстры (только если поход ещё идёт)
         if (map->active) {
             moveMonsters(map, player, map->entities, map->entity_count, names, lastEvent);
         }
 
-        //герой умер от урона?
-        if (player->hp <= 0) {
+        // эвакуации срабатывают только если поход ещё активен,
+        // чтобы не портить штатный выход по Q
+        if (map->active && player->hp <= 0) {
             int lostGold = player->gold / 2;
             player->gold -= lostGold;
 
@@ -461,11 +451,15 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold,
                 player->monsters_defeated, itemsCollectedTotal);
 
+            //спасатели доставили домой, герой просыпается на следующее утро
+            player->hp = player->max_hp;
+            player->stamina = player->max_stamina;
+            (*day)++;
+            *hour = SLEEP_HOUR;
+
             map->active = 0; // останавливаем игру
         }
-
-        // экстренная эвакуация (стамина 0 или ночь)
-        if (player->stamina <= 0 || *hour == NIGHT_HOUR) {
+        else if (map->active && (player->stamina <= 0 || *hour == NIGHT_HOUR)) {
             int lostGold = player->gold / 2;
             player->gold -= lostGold;
 
@@ -477,14 +471,14 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
             writeEvacuationDiary(player->name, *day, map->mapsTravelled, lostGold,
                 player->monsters_defeated, itemsCollectedTotal);
 
+            //спасатели доставили домой, герой просыпается на следующее утро
+            player->hp = player->max_hp;
+            player->stamina = player->max_stamina;
+            (*day)++;
+            *hour = SLEEP_HOUR;
+
             map->active = 0; // останавливаем игру
         }
-
-        //рисуем мир после обновления
-        printHUD(player, map, *day, *hour);
-        printMap(map);
-        printf("Последнее событие: %s\n", lastEvent);
-        printf("\n");
     }
 
     //завершение

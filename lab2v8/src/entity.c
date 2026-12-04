@@ -168,25 +168,23 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
     printf("\n!!! НАЧАЛСЯ БОЙ С МОНСТРОМ !!!\n");
 
     while (player->hp > 0 && monster->hp > 0) {
-        // Ход игрока
+        //урон обеих сторон считаем ДО нанесения 
         int playerDamage = player->attack - (monster->defense / 2);
         if (playerDamage < 1) playerDamage = 1;
-        monster->hp -= playerDamage;
 
-        if (monster->hp <= 0) {
-            monster->hp = 0;
-            break;
-        }
-
-        // Ход монстра
         int monsterDamage = monster->attack - (player->defense / 2);
         if (monsterDamage < 1) monsterDamage = 1;
-        player->hp -= monsterDamage;
 
-        if (player->hp <= 0) {
-            player->hp = 0;
-            break;
-        }
+        //обмен ударами 
+        //смертельно раненый монстр успевает ответить
+        monster->hp -= playerDamage;
+        if (monster->hp < 0) monster->hp = 0;
+
+        player->hp -= monsterDamage;
+        if (player->hp < 0) player->hp = 0;
+
+        printf("Раунд: ты бьёшь на %d (HP монстра: %d) | монстр бьёт на %d (твоё HP: %d)\n",
+            playerDamage, monster->hp, monsterDamage, player->hp);
     }
 
     if (player->hp <= 0) {
@@ -238,7 +236,20 @@ void moveMonsters(struct Map* map, struct Player* player,
         if (ent->type != ENT_MONSTER || ent->hp <= 0 || !ent->is_alive)
             continue;
 
-        int dir = rand() % 4;
+        //хищник: с шансом MONSTER_CHASE_CHANCE идёт в сторону героя, иначе бродит
+        int dir;
+        if (rand() % PERCENT_MAX < MONSTER_CHASE_CHANCE) {
+            //выбираем ось, по которой герой дальше
+            if (abs(map->heroX - ent->x) >= abs(map->heroY - ent->y)) {
+                dir = (map->heroX > ent->x) ? 3 : 2;   // вправо или влево
+            }
+            else {
+                dir = (map->heroY > ent->y) ? 1 : 0;   // вниз или вверх
+            }
+        }
+        else {
+            dir = rand() % 4;
+        }
         int nx = ent->x + dx[dir];
         int ny = ent->y + dy[dir];
 
@@ -265,5 +276,7 @@ void moveMonsters(struct Map* map, struct Player* player,
                 combatWithMonster(player, map, ent, names, lastEvent);
             }
         }
+
+        if (player->hp <= 0) break;
     }
 }
