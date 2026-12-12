@@ -57,6 +57,7 @@ void dropItem(int inventory[], const char names[][MAX_NAME_LEN]);
 void quickAccess(int inventory[], const char names[][MAX_NAME_LEN]);
 void searchItemByName(const int inventory[], const char names[][MAX_NAME_LEN]);
 Relic generateRandomRelic(void);
+Relic relicByEffect(int effect);  
 int playerExists(const struct Player* player);
 void ensurePlayer(struct Player** player);
 void showTimeMenu(struct Player* player, int* day, int* hour);

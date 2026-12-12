@@ -9,6 +9,7 @@
 #include "utils.h"
 #include "player.h"
 #include "map.h"
+#include "save.h"
 
 int main() {
     SetConsoleOutputCP(CP_UTF8);
@@ -41,12 +42,24 @@ int main() {
         printf("[10] Отправиться в приключение\n");
         printf("[11] Анализатор логов (input.txt -> output.txt)\n");
         printf("[P] Показать статистику героя\n");
+        printf("[S] Сохранить персонажа (save.txt)\n");
+        printf("[L] Загрузить персонажа\n");
 
         int choice = getIntSafe("Выберите действие: ");
 
         if (choice == 'p') {
             if (!playerExists(player)) continue;
             printStats(player);
+            continue;
+        }
+
+        if (choice == 's') {
+            if (!playerExists(player)) continue;
+            savePlayerText(player, current_day, current_hour);
+            continue;
+        }
+        if (choice == 'l') {
+            loadPlayerText(&player, &current_day, &current_hour);
             continue;
         }
 

@@ -229,15 +229,24 @@ void searchItemByName(const int inventory[], const char names[][MAX_NAME_LEN]) {
     printf("\n");
 }
 
-Relic generateRandomRelic(void) {
-    static const Relic relics[RELIC_TYPES_COUNT] = {
-        { RELIC_GREED, "Кольцо жадности" },
-        { RELIC_QUICK, "Сапоги-скороходы" },
-        { RELIC_HEAL, "Камень тролля" }
-    };
+static const Relic RELIC_TABLE[RELIC_TYPES_COUNT] = {
+    { RELIC_GREED, "Кольцо жадности" },
+    { RELIC_QUICK, "Сапоги-скороходы" },
+    { RELIC_HEAL,  "Камень тролля" }
+};
 
-    int type = rand() % RELIC_TYPES_COUNT;
-    return relics[type];
+Relic generateRandomRelic(void) {
+    return RELIC_TABLE[rand() % RELIC_TYPES_COUNT];
+}
+
+Relic relicByEffect(int effect) {
+    Relic none;
+    none.effect = RELIC_NONE;
+    none.name = NULL;
+    for (int i = 0; i < RELIC_TYPES_COUNT; i++) {
+        if (RELIC_TABLE[i].effect == effect) return RELIC_TABLE[i];
+    }
+    return none;
 }
 
 // персонаж существует? если нет предупреждение и 0
