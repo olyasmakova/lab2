@@ -232,6 +232,9 @@ int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour) {
     }
 
     map->mapsTravelled++;
+    // рекорд дальности в статистику
+    if (map->mapsTravelled > player->stats.max_floor_reached)
+        player->stats.max_floor_reached = map->mapsTravelled;
     printf("=== Пройдено карт: %d ===\n", map->mapsTravelled);
 
     // переход на новую карту. стамина зависит от сапог-скороходов
@@ -318,6 +321,9 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
     map->mode = MODE_FOREST;
     map->active = 1;
     map->mapsTravelled = 1;
+    //первая карта тоже учитывается в рекорде дальности
+    if (map->mapsTravelled > player->stats.max_floor_reached)
+        player->stats.max_floor_reached = map->mapsTravelled;
     generateForest(map);
 
     if (map->grid == NULL) {
@@ -393,7 +399,11 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
                 else if (ent->type == ENT_HEAL) {
                     // аптечка: лечимся и шагаем на её клетку
                     healFromEntity(player, ent, lastEvent);
+                    // аптечка в накопительную статистику
+                    player->stats.medkits_total++;
                     if (moveHero(map, dx, dy)) {
+                        // это тоже был шаг
+                        player->stats.steps_total++;
                         snprintf(lastEvent, EVENT_MSG_LEN, "Вы подобрали аптечку и сделали шаг.");
                     }
                 }
@@ -401,6 +411,8 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
                     // дерево/камень: добыча на месте, герой НЕ двигается 
                     if (mineEntity(player, ent, names, lastEvent)) {
                         itemsCollectedTotal++;
+                        // НОВОЕ: ресурс в накопительную статистику
+                        player->stats.resources_mined++;
                     }
                 }
             }
@@ -416,6 +428,8 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
                     }
                     else {
                         player->stamina -= STEP_STAMINA_COST;
+                        // шаг в накопительную статистику
+                        player->stats.steps_total++;
 
                         if (player->active_relic.effect == RELIC_HEAL && player->hp < player->max_hp) {
                             player->hp += 1;

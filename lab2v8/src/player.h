@@ -16,6 +16,18 @@ typedef struct {
     const char* name;
 } Relic;
 
+struct Stats {
+    long steps_total;          // всего шагов в походах
+    int  resources_mined;      // всего добыто ресурсов
+    int  medkits_total;        // всего собрано аптечек
+    int  monsters_defeated;    // всего побеждено монстров
+    int  max_floor_reached;    // рекорд дальности 
+    int  max_damage_dealt;     // макс. урон за один удар
+    int  max_damage_taken;     // макс. полученный урон за один удар
+    double best_floor_time;    // рекорд скорости этажа, сек
+    double total_play_time;    // суммарное время в игре, сек
+};
+
 struct Player {
     char name[MAX_FARMER_NAME];
     int hp;
@@ -23,14 +35,17 @@ struct Player {
     int stamina;
     int max_stamina;
     int gold;
-    int x, y;  // текущие координаты на карте приключения
+    int x, y;
     int inventory[MAX_ITEMS];
-    Relic active_relic;  // слот под экипированную реликвию
-    int attack;              // базовая сила удара/добычи
-    int defense;             // защита
+    Relic active_relic;
+    int attack;
+    int defense;
     int resources_gathered;  // ресурсов добыто за вылазку
     int monsters_defeated;   // монстров побеждено за вылазку
+    struct Stats stats;      // личное дело героя
 };
+
+void printStats(const struct Player* player);
 
 struct Player* createPlayer(void);
 void deletePlayer(struct Player** player);

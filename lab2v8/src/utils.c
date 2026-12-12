@@ -10,17 +10,35 @@ void clearInputBuffer(void) {
     while ((c = getchar()) != '\n' && c != EOF);
 }
 
-// защита от дурака читает число, пока не получит корректное
 int getIntSafe(const char* prompt) {
-    int value;
+    char line[64];
     while (1) {
         printf("%s", prompt);
-        if (scanf("%d", &value) == 1) {
-            clearInputBuffer();
-            return value;
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            printf("Ошибка ввода.\n");
+            continue;
         }
-        clearInputBuffer();
-        printf("Ошибка: введите целое число.\n");
+
+        size_t len = strlen(line);
+        if (len > 0 && line[len - 1] == '\n') {
+            line[len - 1] = '\0';
+            len--;
+        }
+        if (len == 0) continue;  
+
+        if (len == 1 &&
+            ((line[0] >= 'a' && line[0] <= 'z') || (line[0] >= 'A' && line[0] <= 'Z'))) {
+            if (line[0] >= 'A' && line[0] <= 'Z') line[0] += ('a' - 'A');
+            return (int)line[0];
+        }
+
+        char* end = NULL;
+        long val = strtol(line, &end, 10);
+        if (end != line && *end == '\0') {
+            return (int)val;
+        }
+
+        printf("Ошибка: введите число или команду (букву).\n");
     }
 }
 

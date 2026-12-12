@@ -19,8 +19,7 @@ Entity* generateEntities(const struct Map* map, int* count) {
     }
 
     //рост статов
-    //базовое * (1 + коэффициент * карты)
-    double growth = 1.0 + GROWTH_COEFFICIENT * map->mapsTravelled;
+    double growth = 1.0 + GROWTH_COEFFICIENT * (map->mapsTravelled - 1);
 
     for (int i = 0; i < *count; i++) {
         Entity* e = &entities[i];
@@ -183,6 +182,12 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
         player->hp -= monsterDamage;
         if (player->hp < 0) player->hp = 0;
 
+        // рекорды урона в накопительную статистику
+        if (playerDamage > player->stats.max_damage_dealt)
+            player->stats.max_damage_dealt = playerDamage;
+        if (monsterDamage > player->stats.max_damage_taken)
+            player->stats.max_damage_taken = monsterDamage;
+
         printf("Раунд: ты бьёшь на %d (HP монстра: %d) | монстр бьёт на %d (твоё HP: %d)\n",
             playerDamage, monster->hp, monsterDamage, player->hp);
     }
@@ -198,6 +203,8 @@ void combatWithMonster(struct Player* player, struct Map* map, Entity* monster,
 
         player->gold += reward;
         player->monsters_defeated++;
+        // побеждённый монстр в накопительную статистику
+        player->stats.monsters_defeated++;
 
         if (rand() % PERCENT_MAX < MONSTER_TROPHY_CHANCE) {
             int trophyId = MONSTER_TROPHY_ID;
@@ -270,6 +277,10 @@ void moveMonsters(struct Map* map, struct Player* player,
             if (damage < 1) damage = 1;
             player->hp -= damage;
             printf("\n!!! МОНСТР НАПАЛ ПЕРВЫМ! Вы получили %d урона.\n", damage);
+
+            // удар от засады тоже попадает в рекорд полученного урона
+            if (damage > player->stats.max_damage_taken)
+                player->stats.max_damage_taken = damage;
 
             //герой отвечает той же боёвкой, что и при своей атаке
             if (player->hp > 0) {

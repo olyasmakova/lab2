@@ -40,11 +40,22 @@ int main() {
         printf("[9] Сделать запись в дневник (diary.txt)\n");
         printf("[10] Отправиться в приключение\n");
         printf("[11] Анализатор логов (input.txt -> output.txt)\n");
+        printf("[P] Показать статистику героя\n");
 
         int choice = getIntSafe("Выберите действие: ");
 
+        if (choice == 'p') {
+            if (!playerExists(player)) continue;
+            printStats(player);
+            continue;
+        }
+
         switch (choice) {
         case 0:
+            //итоговая статистика перед очищением памяти
+            if (playerExists(player)) {
+                printStats(player);
+            }
             deletePlayer(&player);
             freeMap(&map);
             printf("Пока, фермер!\n");
