@@ -10,4 +10,7 @@ void savePlayerText(const struct Player* player, int day, int hour);
 // (файла нет / повреждён сообщение и возврат в меню)
 int loadPlayerText(struct Player** player, int* day, int* hour);
 
+//для argc / argv
+int loadPlayerFromFile(struct Player** player, int* day, int* hour, const char* filename);
+
 #endif

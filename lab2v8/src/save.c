@@ -49,11 +49,11 @@ void savePlayerText(const struct Player* player, int day, int hour) {
 }
 
 // [L] 
-int loadPlayerText(struct Player** player, int* day, int* hour) {
-    FILE* f = fopen(SAVE_FILE_NAME, "r");
+int loadPlayerFromFile(struct Player** player, int* day, int* hour, const char* filename) {
+    FILE* f = fopen(filename, "r");
     if (f == NULL) {
         printf("Файл сохранения '%s' не найден. Сначала сохранитесь пунктом [S].\n\n",
-            SAVE_FILE_NAME);
+            filename);
         return 0;
     }
 
@@ -139,4 +139,8 @@ int loadPlayerText(struct Player** player, int* day, int* hour) {
     printf("Персонаж '%s' загружен! День %d, %02d:00. Готов к бою!\n\n",
         (*player)->name, *day, *hour);
     return 1;
+}
+
+int loadPlayerText(struct Player** player, int* day, int* hour) {
+    return loadPlayerFromFile(player, day, hour, SAVE_FILE_NAME);
 }

@@ -11,7 +11,7 @@
 #include "map.h"
 #include "save.h"
 
-int main() {
+int main(int argc, char* argv[]) {
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 
@@ -26,6 +26,17 @@ int main() {
 
     int current_day = START_DAY;
     int current_hour = START_HOUR;
+
+    //быстрая загрузка через аргумент командной строки
+    if (argc > 1) {
+        printf("Передан аргумент: '%s'. Пробуем загрузить профиль...\n", argv[1]);
+        if (loadPlayerFromFile(&player, &current_day, &current_hour, argv[1])) {
+            printf("Профиль загружен. С возвращением!\n\n");
+        }
+        else {
+            printf("Игра запускается в обычном режиме (без персонажа).\n\n");
+        }
+    }
 
     while (1) {
         printf("=== МЕНЮ ФЕРМЕРА ===\n");
