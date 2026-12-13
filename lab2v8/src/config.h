@@ -80,5 +80,6 @@
 #define MONSTER_CHASE_CHANCE  50   // процент ходов, когда монстр охотится на героя
 
 #define SAVE_FILE_NAME "save.txt"
+#define SAVE_BIN_FILE_NAME "save.bin"
 
 #endif

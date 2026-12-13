@@ -144,3 +144,69 @@ int loadPlayerFromFile(struct Player** player, int* day, int* hour, const char* 
 int loadPlayerText(struct Player** player, int* day, int* hour) {
     return loadPlayerFromFile(player, day, hour, SAVE_FILE_NAME);
 }
+
+// бинарная сериализация 
+void savePlayerBinary(const struct Player* player, int day, int hour) {
+    FILE* f = fopen(SAVE_BIN_FILE_NAME, "wb");
+    if (f == NULL) {
+        printf("!Ошибка! Не удалось открыть %s для записи.\n\n", SAVE_BIN_FILE_NAME);
+        return;
+    }
+
+    const char header[] = "FARMER_SAVE_B1";
+    fwrite(header, sizeof(header), 1, f);
+
+    fwrite(&day, sizeof(int), 1, f);
+    fwrite(&hour, sizeof(int), 1, f);
+
+    fwrite(player, sizeof(struct Player), 1, f);
+
+    fclose(f);
+}
+
+int loadPlayerBinary(struct Player** player, int* day, int* hour) {
+    FILE* f = fopen(SAVE_BIN_FILE_NAME, "rb");
+    if (f == NULL) {
+        printf("Бинарный файл '%s' не найден.\n\n", SAVE_BIN_FILE_NAME);
+        return 0;
+    }
+
+    char header[15];
+    if (fread(header, sizeof(header), 1, f) != 1 ||
+        strncmp(header, "FARMER_SAVE_B1", 14) != 0) {
+        printf("!Ошибка! Файл %s повреждён (неверный формат).\n\n", SAVE_BIN_FILE_NAME);
+        fclose(f);
+        return 0;
+    }
+
+    struct Player* p = (struct Player*)malloc(sizeof(struct Player));
+    if (p == NULL) {
+        printf("!Ошибка! Не удалось выделить память под персонажа.\n\n");
+        fclose(f);
+        return 0;
+    }
+
+    int d = 0, h = 0;
+    if (fread(&d, sizeof(int), 1, f) != 1 ||
+        fread(&h, sizeof(int), 1, f) != 1 ||
+        fread(p, sizeof(struct Player), 1, f) != 1) {
+        printf("!Ошибка! Файл %s повреждён (не хватает данных).\n\n", SAVE_BIN_FILE_NAME);
+        printMemoryFree(p);
+        free(p);
+        fclose(f);
+        return 0;
+    }
+    fclose(f);
+
+    if (*player != NULL) {
+        printStats(*player);
+        deletePlayer(player);
+    }
+
+    *player = p;
+    *day = d;
+    *hour = h;
+    printf("Персонаж '%s' загружен из бинарного файла! День %d, %02d:00.\n\n",
+        (*player)->name, *day, *hour);
+    return 1;
+}

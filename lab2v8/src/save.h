@@ -13,4 +13,8 @@ int loadPlayerText(struct Player** player, int* day, int* hour);
 //для argc / argv
 int loadPlayerFromFile(struct Player** player, int* day, int* hour, const char* filename);
 
+void savePlayerBinary(const struct Player* player, int day, int hour);
+
+int loadPlayerBinary(struct Player** player, int* day, int* hour);
+
 #endif

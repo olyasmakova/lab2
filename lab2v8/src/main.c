@@ -67,6 +67,14 @@ int main(int argc, char* argv[]) {
         if (choice == 's') {
             if (!playerExists(player)) continue;
             savePlayerText(player, current_day, current_hour);
+            savePlayerBinary(player, current_day, current_hour);
+
+            {
+                int sz_txt = fileSize(SAVE_FILE_NAME);
+                int sz_bin = fileSize(SAVE_BIN_FILE_NAME);
+                printf("Размер текстового файла: %d байт, бинарного: %d байт.\n\n",
+                    sz_txt, sz_bin);
+            }
             continue;
         }
         if (choice == 'l') {

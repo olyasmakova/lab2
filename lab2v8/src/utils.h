@@ -13,5 +13,6 @@ void printMemoryFree(void* ptr);
 void writeEvacuationDiary(const char* farmerName, int day, int level,
     int lostGold, int monstersKilled, int itemsCollected);
 void logAdventureEnd(const char* heroName, int day, int floor, int gold, int monstersKilled, int itemsCollected);
+int fileSize(const char* filename);
 
 #endif // UTILS_H

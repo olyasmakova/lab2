@@ -240,3 +240,12 @@ void logAdventureEnd(const char* heroName, int day, int floor, int gold, int mon
 
     fclose(diary);
 }
+
+int fileSize(const char* filename) {
+    FILE* f = fopen(filename, "rb");
+    if (f == NULL) return -1;
+    fseek(f, 0, SEEK_END);
+    int size = (int)ftell(f);   
+    fclose(f);
+    return size;
+}
