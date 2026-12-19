@@ -17,6 +17,9 @@ int main(int argc, char* argv[]) {
 
     srand((unsigned)time(NULL));
 
+    // старт отсчёта реального времени игровой сессии
+    time_t session_start = time(NULL);
+
     // персонажа изначально нет
     struct Player* player = NULL;
     struct Map* map = NULL;
@@ -66,6 +69,11 @@ int main(int argc, char* argv[]) {
 
         if (choice == 's') {
             if (!playerExists(player)) continue;
+
+            //прибавляем время сессии к общему и перезапускаем отсчёт
+            player->stats.total_play_time += difftime(time(NULL), session_start);
+            session_start = time(NULL);
+
             savePlayerText(player, current_day, current_hour);
             savePlayerBinary(player, current_day, current_hour);
 
@@ -86,6 +94,8 @@ int main(int argc, char* argv[]) {
         case 0:
             //итоговая статистика перед очищением памяти
             if (playerExists(player)) {
+                //последняя сессия тоже идёт в копилку
+                player->stats.total_play_time += difftime(time(NULL), session_start);
                 printStats(player);
             }
             deletePlayer(&player);

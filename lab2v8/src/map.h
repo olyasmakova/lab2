@@ -1,6 +1,8 @@
 ﻿#ifndef MAP_H
 #define MAP_H
 
+#include <time.h>
+
 #include "config.h"
 #include "utils.h" 
 #include "entity.h"
@@ -31,7 +33,7 @@ struct Map* createMapObject(void);
 void freeMap(struct Map** map);
 void generateForest(struct Map* map);
 void generateCave(struct Map* map);
-int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour);
+int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour, time_t* map_start);
 int moveHero(struct Map* map, int dx, int dy);
 void printMap(const struct Map* map);
 void printHUD(const struct Player* player, const struct Map* map, int day, int hour);

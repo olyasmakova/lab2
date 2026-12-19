@@ -35,10 +35,10 @@ struct Player* createPlayer(void) {
     p->stats.resources_mined = 0;
     p->stats.medkits_total = 0;
     p->stats.monsters_defeated = 0;
-    p->stats.max_floor_reached = 0;
+    p->stats.max_maps_reached = 0;
     p->stats.max_damage_dealt = 0;
     p->stats.max_damage_taken = 0;
-    p->stats.best_floor_time = -1.0;
+    p->stats.best_maps_time = -1.0;
     p->stats.total_play_time = 0.0;
 
     // стартовая реликвия, у героя пока ничего не надето
@@ -324,14 +324,14 @@ void printStats(const struct Player* player) {
     printf("Добыто ресурсов:       %d\n", s->resources_mined);
     printf("Собрано аптечек:       %d\n", s->medkits_total);
     printf("Побеждено монстров:    %d\n", s->monsters_defeated);
-    printf("Рекорд дальности:      %d карт(ы)\n", s->max_floor_reached);
+    printf("Рекорд дальности:      %d карт(ы)\n", s->max_maps_reached);
     printf("Макс. урон нанесён:    %d\n", s->max_damage_dealt);
     printf("Макс. урон получен:    %d\n", s->max_damage_taken);
-    if (s->best_floor_time < 0)
-        printf("Рекорд карт:          ещё не установлен\n");
+    if (s->best_maps_time < 0)
+        printf("Рекорд карты:          ещё не установлен\n");
     else
-        printf("Рекорд карты:          %.0f сек\n", s->best_floor_time);
+        printf("Рекорд карты:          %.0f сек\n", s->best_maps_time);
     printf("Всего в игре:          %d мин %d сек\n",
         (int)(s->total_play_time) / 60, (int)(s->total_play_time) % 60);
     printf("=======================================\n\n");
-} 
+}

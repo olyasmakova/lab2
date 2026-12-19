@@ -21,10 +21,10 @@ struct Stats {
     int  resources_mined;      // всего добыто ресурсов
     int  medkits_total;        // всего собрано аптечек
     int  monsters_defeated;    // всего побеждено монстров
-    int  max_floor_reached;    // рекорд дальности 
+    int  max_maps_reached;    // рекорд дальности 
     int  max_damage_dealt;     // макс. урон за один удар
     int  max_damage_taken;     // макс. полученный урон за один удар
-    double best_floor_time;    // рекорд скорости этажа, сек
+    double best_maps_time;    // рекорд скорости карты, сек
     double total_play_time;    // суммарное время в игре, сек
 };
 

@@ -4,6 +4,7 @@
 #include "entity.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 // это типа старый createMap
 static char** allocGrid(int width, int height) {
@@ -206,9 +207,21 @@ void generateCave(struct Map* map) {
     map->entities = generateEntities(map, &map->entity_count);
 }
 
+// установка рекорда скорости карты: таймер стопается при переходе на следующую
+static void updateFloorRecord(struct Player* player, double floor_time) {
+    if (player->stats.best_maps_time < 0 || floor_time < player->stats.best_maps_time) {
+        player->stats.best_maps_time = floor_time;
+        printf("Новый рекорд скорости карты: %.0f сек!\n", floor_time);
+    }
+}
+
 // переход через вход в пещеру O
 // смена карты тратит стамину, время и приносит золото
-int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour) {
+int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour,
+    time_t* floor_start) {
+    // стопаем таймер текущей карты и фиксируем рекорд
+    updateFloorRecord(player, difftime(time(NULL), *floor_start));
+
     // освобождаем старую 
     for (int i = 0; i < map->height; i++) free(map->grid[i]);
     free(map->grid);
@@ -233,9 +246,12 @@ int moveToNextMap(struct Map* map, struct Player* player, int* day, int* hour) {
 
     map->mapsTravelled++;
     // рекорд дальности в статистику
-    if (map->mapsTravelled > player->stats.max_floor_reached)
-        player->stats.max_floor_reached = map->mapsTravelled;
+    if (map->mapsTravelled > player->stats.max_maps_reached)
+        player->stats.max_maps_reached = map->mapsTravelled;
     printf("=== Пройдено карт: %d ===\n", map->mapsTravelled);
+
+    // таймер заново для новой карты
+    *floor_start = time(NULL);
 
     // переход на новую карту. стамина зависит от сапог-скороходов
     int mapChangeCost = FLOOR_STAMINA_COST;
@@ -322,8 +338,8 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
     map->active = 1;
     map->mapsTravelled = 1;
     //первая карта тоже учитывается в рекорде дальности
-    if (map->mapsTravelled > player->stats.max_floor_reached)
-        player->stats.max_floor_reached = map->mapsTravelled;
+    if (map->mapsTravelled > player->stats.max_maps_reached)
+        player->stats.max_maps_reached = map->mapsTravelled;
     generateForest(map);
 
     if (map->grid == NULL) {
@@ -332,6 +348,9 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
         return;
     }
     *mapPtr = map;
+
+    // таймер первой карты: старт при входе в приключение
+    time_t floor_start = time(NULL);
 
     //буфер последнего события (фаза Render выводит его под картой)
     char lastEvent[EVENT_MSG_LEN] = "Начало приключения";
@@ -411,7 +430,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
                     // дерево/камень: добыча на месте, герой НЕ двигается 
                     if (mineEntity(player, ent, names, lastEvent)) {
                         itemsCollectedTotal++;
-                        // НОВОЕ: ресурс в накопительную статистику
+                        // ресурс в накопительную статистику
                         player->stats.resources_mined++;
                     }
                 }
@@ -423,7 +442,7 @@ void startAdventure(struct Map** mapPtr, struct Player* player, int* day, int* h
 
                     // переход через вход в пещеру
                     if (map->underHero == CHAR_CAVE) {
-                        if (!moveToNextMap(map, player, day, hour)) break;
+                        if (!moveToNextMap(map, player, day, hour, &floor_start)) break;
                         snprintf(lastEvent, EVENT_MSG_LEN, "Переход на новую карту");
                     }
                     else {

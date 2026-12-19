@@ -36,12 +36,12 @@ void savePlayerText(const struct Player* player, int day, int hour) {
         player->stats.resources_mined,
         player->stats.medkits_total,
         player->stats.monsters_defeated,
-        player->stats.max_floor_reached);
+        player->stats.max_maps_reached);
     fprintf(f, "%d %d\n",
         player->stats.max_damage_dealt,
         player->stats.max_damage_taken);
     fprintf(f, "%.1f %.1f\n",
-        player->stats.best_floor_time,
+        player->stats.best_maps_time,
         player->stats.total_play_time);
 
     fclose(f);
@@ -107,14 +107,14 @@ int loadPlayerFromFile(struct Player** player, int* day, int* hour, const char* 
         &p->stats.resources_mined,
         &p->stats.medkits_total,
         &p->stats.monsters_defeated,
-        &p->stats.max_floor_reached) != 5) ok = 0;
+        &p->stats.max_maps_reached) != 5) ok = 0;
 
     if (ok && fscanf(f, "%d %d",
         &p->stats.max_damage_dealt,
         &p->stats.max_damage_taken) != 2) ok = 0;
 
     if (ok && fscanf(f, "%lf %lf",
-        &p->stats.best_floor_time,
+        &p->stats.best_maps_time,
         &p->stats.total_play_time) != 2) ok = 0;
 
     fclose(f);
@@ -197,6 +197,7 @@ int loadPlayerBinary(struct Player** player, int* day, int* hour) {
         return 0;
     }
     fclose(f);
+    p->active_relic = relicByEffect((int)p->active_relic.effect);
 
     if (*player != NULL) {
         printStats(*player);
